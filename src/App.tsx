@@ -1,10 +1,11 @@
-import {useState} from 'react'
+import {Suspense, useState} from 'react'
 import {SanityApp, type SanityConfig} from '@sanity/sdk-react'
 import {ThemeProvider, ToastProvider} from '@sanity/ui'
 import {buildTheme} from '@sanity/ui/theme'
 import {companies, type CompanyId} from './companyConfig'
 import {CompanyProvider} from './CompanyContext'
 import InvoicesDashboard from './InvoicesDashboard'
+import InvoiceYears from './InvoiceYears'
 import './App.css'
 
 const theme = buildTheme()
@@ -28,12 +29,15 @@ const labelStyle: React.CSSProperties = {
 export default function App() {
   const [companyId, setCompanyId] = useState<CompanyId>('zeraus')
   const [currentYear, setCurrentYear] = useState(new Date().getFullYear())
+  const [invoiceYears, setInvoiceYears] = useState<number[]>([])
   const company = companies[companyId]
 
-  const years: number[] = []
-  for (let y = 2020; y <= new Date().getFullYear(); y++) {
-    years.push(y)
-  }
+  // Years found in the selected company's invoices, plus this year and next.
+  // The selected year is always listed so the select never shows a stale value.
+  const thisYear = new Date().getFullYear()
+  const years = [...new Set([...invoiceYears, thisYear, thisYear + 1, currentYear])].sort(
+    (a, b) => a - b,
+  )
 
   const config: SanityConfig[] = [
     {
@@ -58,7 +62,10 @@ export default function App() {
             <label style={labelStyle}>Company</label>
             <select
               value={companyId}
-              onChange={(e) => setCompanyId(e.target.value as CompanyId)}
+              onChange={(e) => {
+                setCompanyId(e.target.value as CompanyId)
+                setInvoiceYears([])
+              }}
               style={selectStyle}
             >
               {Object.values(companies).map((c) => (
@@ -84,6 +91,9 @@ export default function App() {
           </div>
         </div>
         <SanityApp key={companyId} config={config} fallback={<div className="loading">Loading...</div>}>
+          <Suspense fallback={null}>
+            <InvoiceYears onChange={setInvoiceYears} />
+          </Suspense>
           <CompanyProvider company={company}>
             <InvoicesDashboard currentYear={currentYear} />
           </CompanyProvider>
