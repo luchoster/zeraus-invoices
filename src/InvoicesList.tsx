@@ -5,6 +5,7 @@ import UpdatePaymentStatus from './components/UpdatePaymentStatus'
 import GenerateInvoicePDF from './components/GenerateInvoicePdf'
 import {SendEmail} from './components/SendEmail'
 import CreateInvoiceButton from './components/CreateInvoice'
+import {INVOICE_YEAR_DATE} from './InvoiceYears'
 
 interface Props {
   currentYear: number
@@ -116,13 +117,13 @@ const InvoiceRow = memo(function InvoiceRow({
 
 export default function InvoicesList({currentYear}: Props) {
   const {data: invoices} = useQuery<any[]>({
-    query: `*[_type == "invoices" && invoice_date >= $startDate && invoice_due_date <= $endDate] | order(invoice_number desc) {
+    query: `*[_type == "invoices" && ${INVOICE_YEAR_DATE} >= $startDate && ${INVOICE_YEAR_DATE} < $endDate] | order(invoice_number desc) {
       ...,
       "client": clients->
     }`,
     params: {
       startDate: `${currentYear}-01-01`,
-      endDate: `${currentYear}-12-31`,
+      endDate: `${currentYear + 1}-01-01`,
     },
   })
 
